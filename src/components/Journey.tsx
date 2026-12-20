@@ -19,7 +19,9 @@ export default function Journey() {
     // Wide screens: the section pins and the path scrolls sideways, lighting up each stop.
     mm.add("(min-width: 900px)", () => {
       const t = track.current!, ln = line.current!, dt = dot.current!;
-      const dist = () => Math.max(0, t.scrollWidth - window.innerWidth);
+      const last = items[items.length - 1];
+      // Scroll far enough that the dot reaches the final stop, so "now" lights up too.
+      const dist = () => Math.max(0, last.offsetLeft - window.innerWidth * 0.34 + 90);
       const trigger = ScrollTrigger.create({
         trigger: section.current, start: "top top", end: () => `+=${dist() * 1.15}`,
         pin: true, scrub: true, invalidateOnRefresh: true,
@@ -38,6 +40,9 @@ export default function Journey() {
     // Phones: a vertical path that draws itself.
     mm.add("(max-width: 899px)", () => {
       const ln = line.current!;
+      // The vertical path starts at the first stop, below the heading.
+      const top = items[0].offsetTop + 8;
+      track.current!.style.setProperty("--line-top", top + "px");
       const tweens: gsap.core.Tween[] = [];
       tweens.push(gsap.fromTo(ln, { scaleY: 0 }, { scaleY: 1, ease: "none", transformOrigin: "top",
         scrollTrigger: { trigger: track.current, start: "top 65%", end: "bottom 75%", scrub: true } }));
@@ -46,7 +51,7 @@ export default function Journey() {
         tweens.push(gsap.from(m.querySelector(".m-body")!, { opacity: 0, y: 36, duration: 0.8, ease: "power3.out", scrollTrigger: { trigger: m, start: "top 85%" } }));
         void st;
       });
-      return () => { items.forEach((m) => m.classList.remove("is-active")); };
+      return () => { track.current?.style.removeProperty("--line-top"); items.forEach((m) => m.classList.remove("is-active")); };
     });
 
     return () => mm.revert();
@@ -56,9 +61,9 @@ export default function Journey() {
     <section className="journey" id="journey" ref={section}>
       <div className="jtrack" ref={track}>
         <div className="jintro">
-          <p className="eyebrow">(02) Journey</p>
-          <h2 className="jtitle">From the first<br /><em>classroom</em> to the<br />first deploy.</h2>
-          <span className="jhint">Keep scrolling <b>→</b></span>
+          <p className="eyebrow">Education</p>
+          <h2 className="jtitle">Where I<br /><em>studied.</em></h2>
+          <span className="jhint">Scroll <b>→</b></span>
         </div>
         {journey.map((j, i) => (
           <article className="milestone" key={j.course}>

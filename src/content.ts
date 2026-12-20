@@ -8,16 +8,16 @@ export const profile = {
   github: "https://github.com/Abhin1616",
   linkedin: "TODO https://www.linkedin.com/in/your-handle",
   resume: "/Abhin_Raj_R_Resume.pdf",
-  intro: "I build web apps end to end, from the database to the last animation frame.",
+  intro: "Final-year CSE student building full-stack web apps.",
 };
 
 export const about = {
-  text: "I'm a final-year computer science student who likes building things people actually use. MindStash helps students share notes. Neon Bolt is a 3D storefront with a real payment flow behind it. I care about the part users see and the part that must not break.",
+  text: "I'm a final-year computer science student. I like building things from scratch, the screens people see and the server behind them. Most of what I know I learned by shipping my own projects and fixing what broke.",
   facts: [
     ["Based in", "India"],
-    ["Focus", "Full-stack web"],
+    ["Studying", "B.Tech CSE, final year"],
+    ["Works with", "React, Node.js, PostgreSQL, MongoDB"],
     ["Looking for", "Junior full-stack or backend roles"],
-    ["Currently", "Final year, B.Tech CSE"],
   ] as [string, string][],
 };
 
@@ -31,9 +31,8 @@ export const projects = [
   {
     index: "01",
     name: "MindStash",
-    tagline: "A study-material sharing platform for college students.",
     description:
-      "Students upload and find notes, previous year papers and syllabi by program, branch, semester and subject. It has moderation, reports, Google sign-in and AI study tools that summarise a note and make quizzes from it.",
+      "A site where college students share notes, previous year papers and syllabi. It has Google sign-in, reporting and moderation, and AI summaries and quizzes for any note.",
     highlights: ["JWT auth in httpOnly cookies", "Report and moderation workflow", "Gemini with quota, cache and fallback", "Wakes gracefully from a sleeping server"],
     stack: ["React", "Node.js", "Express", "MongoDB", "Cloudinary", "Gemini API"],
     image: "/img/mindstash-browse.jpg",
@@ -43,9 +42,8 @@ export const projects = [
   {
     index: "02",
     name: "Neon Bolt",
-    tagline: "A 3D, scroll-driven storefront with a real checkout.",
     description:
-      "A fictional energy-drink brand built as a full-stack project. A 3D can swaps flavors as you scroll, and the order form takes a test payment through Stripe. The server decides prices, stock and spam limits, never the browser.",
+      "A 3D energy-drink store. The can changes as you scroll and checkout runs through Stripe in test mode. Prices, stock and spam limits are all decided on the server.",
     highlights: ["Atomic stock updates and auto-refunds", "Verified Stripe webhooks", "Postgres advisory locks against order spam", "Integration tests on a real database"],
     stack: ["React", "TypeScript", "Three.js", "GSAP", "Express", "Prisma", "PostgreSQL", "Stripe"],
     image: "/img/neonbolt-hero.jpg",

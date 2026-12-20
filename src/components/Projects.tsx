@@ -24,7 +24,7 @@ function Media({ p }: { p: P }) {
   }, []);
 
   return (
-    <a className="media" href={p.live} target="_blank" rel="noreferrer" data-cursor="Open" ref={box} aria-label={`Open ${p.name}`}>
+    <a className="media" href={p.live} target="_blank" rel="noreferrer" ref={box} aria-label={`Open ${p.name}`}>
       <img ref={img} src={p.image} alt={`${p.name} screenshot`} loading="lazy" />
     </a>
   );
@@ -71,8 +71,8 @@ export default function Projects() {
   return (
     <section className="work" id="work" ref={root}>
       <div className="work-head">
-        <p className="eyebrow">(03) Selected work</p>
-        <span className="work-count">{String(projects.length).padStart(2, "0")} projects</span>
+        <p className="eyebrow">Projects</p>
+        <span className="work-count">Scroll</span>
       </div>
       {projects.map((p) => (
         <article className="panel" key={p.name}>
@@ -80,7 +80,6 @@ export default function Projects() {
             <div className="panel-text">
               <span className="p-index p-fade">{p.index}</span>
               <h3 className="p-name">{p.name}</h3>
-              <p className="p-tag p-fade">{p.tagline}</p>
               <p className="p-desc p-fade">{p.description}</p>
               <ul className="p-list p-fade">{p.highlights.map((h) => <li key={h}>{h}</li>)}</ul>
               <ul className="p-stack p-fade">{p.stack.map((s) => <li key={s}>{s}</li>)}</ul>

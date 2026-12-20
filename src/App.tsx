@@ -1,7 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { initScroll, ScrollTrigger } from "./lib/scroll";
-import Preloader from "./components/Preloader";
-import Cursor from "./components/Cursor";
 import Nav from "./components/Nav";
 import Hero from "./components/Hero";
 import About from "./components/About";
@@ -14,7 +12,14 @@ initScroll();
 
 export default function App() {
   const [ready, setReady] = useState(false);
-  const done = useCallback(() => setReady(true), []);
+  // Ready as soon as the fonts are in (or after 1.5s at most). There is no fake loading screen.
+  useEffect(() => {
+    let on = true;
+    const go = () => on && setReady(true);
+    document.fonts.ready.then(() => setTimeout(go, 80));
+    const cap = setTimeout(go, 1500);
+    return () => { on = false; clearTimeout(cap); };
+  }, []);
   useEffect(() => {
     const t = setTimeout(() => ScrollTrigger.refresh(), 600);
     window.addEventListener("load", () => ScrollTrigger.refresh());
@@ -22,8 +27,6 @@ export default function App() {
   }, []);
   return (
     <>
-      <Preloader onDone={done} />
-      <Cursor />
       <Nav />
       <main>
         <Hero ready={ready} />

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { gsap, ScrollTrigger } from "../lib/scroll";
+import { gsap } from "../lib/scroll";
 import { createFlow } from "../lib/flow";
 import { useWebglEffects, reducedMotion } from "../lib/env";
 import { profile } from "../content";
@@ -7,16 +7,27 @@ import { profile } from "../content";
 const LINES = ["ABHIN", "RAJ R"];
 const FONT = '"Inter Tight Variable"';
 
+function useClock() {
+  const fmt = () => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }).format(new Date());
+  const [t, setT] = useState(fmt);
+  useEffect(() => { const id = setInterval(() => setT(fmt()), 15000); return () => clearInterval(id); }, []);
+  return t;
+}
+
 export default function Hero({ ready }: { ready: boolean }) {
-  const wrap = useRef<HTMLDivElement>(null);
+  const wrap = useRef<HTMLElement>(null);
   const over = useRef<HTMLDivElement>(null);
   const flow = useRef<ReturnType<typeof createFlow> | null>(null);
   const [gl, setGl] = useState(false);
+  const [giveUp, setGiveUp] = useState(false);
+  const [wantGl] = useState(() => useWebglEffects());
+  const time = useClock();
 
   // WebGL title: the name is drawn to a 2D canvas, then distorted around the cursor.
   useEffect(() => {
-    if (!useWebglEffects() || !wrap.current) return;
+    if (!wantGl || !wrap.current) return;
     let dead = false;
+    const timer = setTimeout(() => setGiveUp(true), 2500);
     const cvs = document.createElement("canvas");
     const draw = (w: number, h: number) => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -39,58 +50,61 @@ export default function Hero({ ready }: { ready: boolean }) {
     };
     document.fonts.load(`800 100px ${FONT}`).then(() => {
       if (dead || !wrap.current) return;
-      flow.current = createFlow({ parent: wrap.current, source: cvs, onResize: draw, strength: 0.14 });
-      flow.current.uniforms.uShift.value = 0.5;
+      flow.current = createFlow({ parent: wrap.current, source: cvs, onResize: draw, strength: 0.14, dots: true });
+      // Starts hidden and split into colour channels; settles into place on entry.
+      flow.current.uniforms.uFade.value = 0;
+      flow.current.uniforms.uSplit.value = 0.025;
       setGl(true);
     });
-    return () => { dead = true; flow.current?.destroy(); flow.current = null; };
+    return () => { dead = true; clearTimeout(timer); flow.current?.destroy(); flow.current = null; };
   }, []);
 
   // Entrance, once the preloader has lifted.
   useEffect(() => {
-    if (!ready) return;
-    const tl = gsap.timeline({ delay: reducedMotion ? 0 : 0.1 });
+    // Wait until the page is ready and the WebGL title has either started or been given up on.
+    if (!ready || (wantGl && !gl && !giveUp)) return;
+    if (reducedMotion) { gsap.set(".hero-fade, .hero-fallback", { opacity: 1 }); return; }
+    const tl = gsap.timeline();
     if (flow.current && gl) {
-      const u = flow.current.uniforms.uShift;
-      tl.to(u, { value: 0, duration: 1.6, ease: "expo.out", onUpdate: () => flow.current?.kick() }, 0);
-    } else if (!reducedMotion) {
-      tl.from(".hero-fallback span", { yPercent: 110, duration: 1.1, stagger: 0.08, ease: "expo.out" }, 0);
+      const u = flow.current.uniforms;
+      tl.to(u.uFade, { value: 1, duration: 1.1, ease: "power2.out", onUpdate: () => flow.current?.kick() }, 0)
+        .to(u.uSplit, { value: 0, duration: 1.6, ease: "expo.out", onUpdate: () => flow.current?.kick() }, 0);
+    } else {
+      tl.to(".hero-fallback", { opacity: 1, duration: 1, ease: "power2.out" }, 0);
     }
-    if (!reducedMotion) tl.from(".hero-fade", { opacity: 0, y: 24, duration: 1, stagger: 0.1, ease: "power3.out" }, 0.5);
+    tl.fromTo(".hero-fade", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.9, stagger: 0.08, ease: "power3.out" }, 0.3);
     return () => { tl.kill(); };
-  }, [ready, gl]);
+  }, [ready, gl, giveUp, wantGl]);
 
   // Content drifts away as you scroll.
   useEffect(() => {
     if (reducedMotion || !over.current) return;
     const tween = gsap.to(over.current, {
-      opacity: 0, y: -60, ease: "none",
+      opacity: 0, y: -50, ease: "none",
       scrollTrigger: { trigger: wrap.current, start: "top top", end: "70% top", scrub: true },
     });
     return () => { tween.scrollTrigger?.kill(); tween.kill(); };
   }, []);
 
-  useEffect(() => { ScrollTrigger.refresh(); }, [gl]);
-
   return (
     <section className="hero" id="top" ref={wrap}>
       <h1 className={gl ? "sr-only" : "hero-fallback"}>
-        {LINES.map((l) => (<span key={l} className="mask"><span>{l}</span></span>))}
+        {LINES.map((l) => (<span key={l}>{l}<br /></span>))}
         <span className="sr-only">{profile.name}, {profile.role}</span>
       </h1>
-      <div className="hero-over" ref={over}>
+            <div className="hero-over" ref={over}>
         <div className="hero-top hero-fade">
-          <span>Portfolio</span>
-          <span>{profile.location} · 2026</span>
+          <span>Portfolio 2026</span>
+          <span>{profile.location} · {time} IST</span>
         </div>
+        <dl className="hero-meta hero-fade">
+          <div><dt>Role</dt><dd>{profile.role}</dd></div>
+          <div><dt>Based in</dt><dd>{profile.location}</dd></div>
+          <div><dt>Status</dt><dd>Looking for junior roles</dd></div>
+        </dl>
         <div className="hero-bottom">
-          <p className="hero-intro hero-fade">
-            <em>{profile.role}.</em> {profile.intro}
-          </p>
-          <div className="hero-side hero-fade">
-            <span className="avail"><i /> Open to junior roles</span>
-            <span className="cue">Scroll <b>↓</b></span>
-          </div>
+          <p className="hero-intro hero-fade">{profile.intro}</p>
+          <span className="cue hero-fade">Scroll <b>↓</b></span>
         </div>
       </div>
     </section>

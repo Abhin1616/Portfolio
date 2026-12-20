@@ -9,7 +9,7 @@ const fragment = /* glsl */ `
 precision highp float;
 uniform sampler2D tMap; uniform sampler2D tFlow;
 uniform vec2 uRes; uniform vec2 uImg; uniform float uCover;
-uniform float uStrength; uniform float uShift; uniform float uTime;
+uniform float uStrength; uniform float uShift; uniform float uTime; uniform float uSplit; uniform float uFade; uniform vec3 uBg; uniform vec2 uMouse; uniform float uDots;
 varying vec2 vUv;
 vec2 coverUv(vec2 uv){
   if (uCover < 0.5) return uv;
@@ -23,10 +23,20 @@ void main(){
   uv.y += uShift;
   uv.x += sin(vUv.y * 6.0 + uTime) * 0.0006;
   vec2 d = flow.xy * uStrength;
-  float r = texture2D(tMap, uv - d * 1.00).r;
+  float r = texture2D(tMap, uv - d * 1.00 - vec2(uSplit, 0.0)).r;
   float g = texture2D(tMap, uv - d * 1.25).g;
-  float b = texture2D(tMap, uv - d * 1.50).b;
-  gl_FragColor = vec4(r, g, b, 1.0);
+  float b = texture2D(tMap, uv - d * 1.50 + vec2(uSplit, 0.0)).b;
+  vec3 col = vec3(r, g, b);
+  if (uDots > 0.5) {
+    // Dot grid on the empty background, brighter around the pointer.
+    vec2 p = vUv * uRes;
+    float dotv = smoothstep(0.075, 0.045, length(fract(p / 34.0) - 0.5));
+    float spot = smoothstep(260.0, 0.0, distance(p, uMouse * uRes));
+    float lum = max(col.r, max(col.g, col.b));
+    float bgmask = 1.0 - smoothstep(0.08, 0.25, lum);
+    col += vec3(0.93, 0.91, 0.88) * dotv * (0.09 + 0.6 * spot) * bgmask;
+  }
+  gl_FragColor = vec4(mix(uBg, col, uFade), 1.0);
 }`;
 
 export interface FlowOptions {
@@ -35,13 +45,14 @@ export interface FlowOptions {
   cover?: boolean;
   strength?: number;
   bg?: [number, number, number];
+  dots?: boolean;
   // Called when the element size changes so a text canvas can be redrawn at the new size.
   onResize?: (w: number, h: number) => void;
 }
 
 export function createFlow(opts: FlowOptions) {
-  const { parent, source, cover = false, strength = 0.12, bg = [0.04, 0.04, 0.05], onResize } = opts;
-  const renderer = new Renderer({ alpha: false, dpr: Math.min(window.devicePixelRatio || 1, 2), antialias: false });
+  const { parent, source, cover = false, strength = 0.12, bg = [0.043, 0.043, 0.047], onResize } = opts;
+  const renderer = new Renderer({ alpha: false, dpr: Math.min(window.devicePixelRatio || 1, 1.5), antialias: false });
   const gl = renderer.gl;
   gl.clearColor(bg[0], bg[1], bg[2], 1);
   const canvas = gl.canvas as HTMLCanvasElement;
@@ -63,6 +74,11 @@ export function createFlow(opts: FlowOptions) {
       uStrength: { value: strength },
       uShift: { value: 0 },
       uTime: { value: 0 },
+      uSplit: { value: 0 },
+      uFade: { value: 1 },
+      uBg: { value: bg },
+      uMouse: { value: new Vec2(-10, -10) },
+      uDots: { value: opts.dots ? 1 : 0 },
     },
   });
   const mesh = new Mesh(gl, { geometry, program });
@@ -92,6 +108,7 @@ export function createFlow(opts: FlowOptions) {
     const rect = parent.getBoundingClientRect();
     const x = e.clientX - rect.left, y = e.clientY - rect.top;
     mouse.set(x / rect.width, 1 - y / rect.height);
+    program.uniforms.uMouse.value.set(mouse.x, mouse.y);
     if (!lastTime) { lastTime = performance.now(); last.set(x, y); }
     const dx = x - last.x, dy = y - last.y;
     last.set(x, y);
@@ -102,7 +119,7 @@ export function createFlow(opts: FlowOptions) {
     velocity.needsUpdate = true;
     start();
   };
-  const leave = () => { lastTime = 0; mouse.set(-1); };
+  const leave = () => { lastTime = 0; mouse.set(-1); program.uniforms.uMouse.value.set(-10, -10); start(); };
 
   let idleFrames = 0;
   const frame = (t: number) => {

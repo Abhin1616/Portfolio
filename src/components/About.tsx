@@ -25,7 +25,7 @@ export default function About() {
 
   return (
     <section className="about" id="about" ref={root}>
-      <p className="eyebrow">(01) About</p>
+      <p className="eyebrow about-label">About</p>
       <p className="about-text" ref={text}>{about.text}</p>
       <dl className="facts">
         {about.facts.map(([k, v]) => (
