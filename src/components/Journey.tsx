@@ -7,7 +7,7 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const soft = (t: number) => 0.5 * t + 0.5 * t * t * (3 - 2 * t);
 
 const REST = 0.07;      // rest on middle stops (Diploma)
-const LEAD_REST = 0.1; // pause at the start (Higher Secondary)
+const LEAD_REST = 0.1;  // pause at the start (Higher Secondary)
 const END_REST = 0.1;   // pause at the end (B.Tech) before unpinning
 
 function shape(scroll: number, targets: number[]) {
@@ -35,8 +35,6 @@ function shape(scroll: number, targets: number[]) {
   return targets[targets.length - 1];
 }
 
-
-
 export default function Journey() {
   const section = useRef<HTMLElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -56,7 +54,7 @@ export default function Journey() {
       return () => mm.revert();
     }
 
-    // Wide screens: starts with stop 0 left-aligned under the heading and ends with the last stop centred.
+    // Wide screens: starts with stop 0 left-aligned under the heading, centres middle stops and the last stop.
     mm.add("(min-width: 900px)", () => {
       const ln = line.current!, dt = dot.current!;
       let centres: number[] = [], first = 0, last = 0, targets: number[] = [0];
@@ -89,9 +87,17 @@ export default function Journey() {
       };
 
       const applyState = (p: number) => {
-        const x = startX + p * d;
-        // Glowing dot travels straight along the line from node 0 to the last node
+        const W = window.innerWidth;
         const head = first + p * (last - first);
+
+        // Screen X where the dot starts (on Higher Secondary)
+        const startScreenX = first - startX;
+        // Ramp smoothly from startScreenX to W/2 (center) by the time it reaches Diploma (targets[1])
+        const tCenter = clamp(p / (targets[1] || 1), 0, 1);
+        const dotScreenX = startScreenX + (W / 2 - startScreenX) * soft(tCenter);
+
+        // Shift the track so the dot sits exactly at dotScreenX
+        const x = head - dotScreenX;
 
         headEl.current?.classList.toggle("is-moving", p > 0.03);
         gsap.set(t, { x: -x });
