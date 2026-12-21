@@ -100,7 +100,6 @@ export default function Hero({ ready }: { ready: boolean }) {
         <dl className="hero-meta hero-fade">
           <div><dt>Role</dt><dd>{profile.role}</dd></div>
           <div><dt>Based in</dt><dd>{profile.location}</dd></div>
-          <div><dt>Status</dt><dd>Looking for junior roles</dd></div>
         </dl>
         <div className="hero-bottom">
           <p className="hero-intro hero-fade">{profile.intro}</p>
