@@ -4,7 +4,7 @@ name: Build resume
 # It rebuilds the PDF and saves it to public/, so the live "Download resume" link is always current.
 on:
   push:
-    branches: [main]
+    branches: [master]
     paths:
       - "resume/resume.tex"
       - "src/content.ts"

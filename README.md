@@ -49,7 +49,7 @@ A GitHub Action (`.github/workflows/resume.yml`) rebuilds the PDF whenever `resu
 - **Performance:** rendering pauses when the effect is off screen or the ripple has faded.
 
 ## Deploy
-Hosted on Cloudflare Pages, connected to this repo, so every push to `main` redeploys.
+Hosted on Cloudflare Pages, connected to this repo, so every push to `master` redeploys.
 
 - Framework preset: Vite. Build command: `npm run build`. Output directory: `dist`.
 - If a build fails on the Node version, set the environment variable `NODE_VERSION` to `22` in the Pages project settings.
