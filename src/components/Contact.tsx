@@ -44,6 +44,7 @@ export default function Contact() {
           <div className="c-mailrow c-fade">
             <a href={`mailto:${profile.email}`}>{profile.email}</a>
             <button className={`c-copy ${copied ? "is-done" : ""}`} onClick={copy} aria-live="polite">{copied ? "Copied ✓" : "Copy"}</button>
+            <a className="c-copy" href={`https://mail.google.com/mail/?view=cm&fs=1&to=${profile.email}`} target="_blank" rel="noreferrer">Gmail ↗</a>
           </div>
         </div>
         <ul className="c-links c-fade">
