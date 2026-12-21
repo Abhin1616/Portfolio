@@ -81,6 +81,7 @@ export default function Projects() {
         </article>
         </Fragment>
       ))}
+      <div className="dwell dwell-end" aria-hidden="true" />
     </section>
   );
 }

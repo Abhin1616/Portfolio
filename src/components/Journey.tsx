@@ -3,11 +3,33 @@ import { gsap, ScrollTrigger } from "../lib/scroll";
 import { reducedMotion } from "../lib/env";
 import { journey } from "../content";
 
+const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const soft = (t: number) => 0.5 * t + 0.5 * t * t * (3 - 2 * t);
+const REST = 0.07; // share of the scroll where the dot rests on each stop
+
+// Maps scroll progress to "dot progress": it travels between stops and rests a little on each one.
+function shape(scroll: number, targets: number[]) {
+  const stops = targets.length - 1;
+  const moveBudget = 1 - REST * stops;
+  const total = targets[targets.length - 1] - targets[0] || 1;
+  let at = 0;
+  for (let k = 0; k < stops; k++) {
+    const from = targets[k], to = targets[k + 1];
+    const len = (moveBudget * (to - from)) / total;
+    if (scroll <= at + len) return from + (to - from) * soft(len ? (scroll - at) / len : 1);
+    at += len;
+    if (scroll <= at + REST) return to;
+    at += REST;
+  }
+  return targets[targets.length - 1];
+}
+
 export default function Journey() {
   const section = useRef<HTMLElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const line = useRef<HTMLDivElement>(null);
   const dot = useRef<HTMLDivElement>(null);
+  const headEl = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!section.current || !track.current) return;
@@ -21,12 +43,16 @@ export default function Journey() {
     // Wide screens: the section pins and the path scrolls sideways. It ends with the last stop centred.
     mm.add("(min-width: 900px)", () => {
       const ln = line.current!, dt = dot.current!;
-      let centres: number[] = [], last = 0;
+      let centres: number[] = [], last = 0, targets: number[] = [0];
       const measure = () => {
         // x of each node's centre inside the track
         centres = nodes.map((n, i) => items[i].offsetLeft + n.offsetLeft + n.offsetWidth / 2);
         last = centres[centres.length - 1];
         t.style.setProperty("--line-end", last + "px");
+        // progress value (0..1) at which the glowing dot sits exactly on each stop
+        const W = window.innerWidth, d = Math.max(0, last - W / 2);
+        targets = [0, ...centres.map((c) => clamp((c - 0.12 * W) / (d + 0.38 * W), 0, 1))];
+        targets[targets.length - 1] = 1;
       };
       const dist = () => Math.max(0, last - window.innerWidth / 2);
       measure();
@@ -35,9 +61,10 @@ export default function Journey() {
         pin: true, scrub: true, invalidateOnRefresh: true,
         onRefresh: measure,
         onUpdate: (self) => {
-          const W = window.innerWidth, p = self.progress, x = p * dist();
+          const W = window.innerWidth, p = shape(self.progress, targets), x = p * dist();
           // the glowing dot travels from the left side of the screen to the centre, so it lands on the last stop
           const head = x + (0.12 + 0.38 * p) * W;
+          headEl.current?.classList.toggle("is-moving", p > 0.03);
           gsap.set(t, { x: -x });
           gsap.set(dt, { x: Math.min(head, last) });
           gsap.set(ln, { clipPath: `inset(0 ${Math.max(0, last - head)}px 0 0)` });
@@ -74,12 +101,14 @@ export default function Journey() {
 
   return (
     <section className="journey" id="journey" ref={section}>
+      <header className="jhead" ref={headEl}>
+        <p className="eyebrow">Journey</p>
+        <h2 className="jtitle">My <em>journey.</em></h2>
+        <span className="jhint">Keep scrolling <b>→</b></span>
+      </header>
+      <div className="jfade" aria-hidden="true" />
       <div className="jtrack" ref={track}>
-        <div className="jintro">
-          <p className="eyebrow">Journey</p>
-          <h2 className="jtitle">My <em>journey.</em></h2>
-          <span className="jhint">Keep scrolling <b>→</b></span>
-        </div>
+        <div className="jlead" aria-hidden="true" />
         {journey.map((j, i) => (
           <article className="milestone" key={j.course}>
             <div className="m-body">

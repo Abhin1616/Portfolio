@@ -6,7 +6,7 @@ export const profile = {
   location: "India",
   email: "abhinraj2003@gmail.com",
   github: "https://github.com/Abhin1616",
-  linkedin: "www.linkedin.com/in/abhinrajr",
+  linkedin: "https://www.linkedin.com/in/abhinrajr",
   resume: "/Abhin_Raj_R_Resume.pdf",
   intro: "Final-year CSE student building full-stack web apps.",
 };
