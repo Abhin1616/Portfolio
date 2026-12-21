@@ -5,24 +5,37 @@ import { journey } from "../content";
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const soft = (t: number) => 0.5 * t + 0.5 * t * t * (3 - 2 * t);
-const REST = 0.07; // share of the scroll where the dot rests on each stop
 
-// Maps scroll progress to "dot progress": it travels between stops and rests a little on each one.
+const REST = 0.07;      // rest on middle stops (Diploma)
+const LEAD_REST = 0.1; // pause at the start (Higher Secondary)
+const END_REST = 0.1;   // pause at the end (B.Tech) before unpinning
+
 function shape(scroll: number, targets: number[]) {
+  if (scroll <= LEAD_REST) return targets[0];
+  if (scroll >= 1 - END_REST) return targets[targets.length - 1];
+
+  // Remap the remaining middle scroll range to 0..1
+  scroll = (scroll - LEAD_REST) / (1 - LEAD_REST - END_REST);
+
   const stops = targets.length - 1;
-  const moveBudget = 1 - REST * stops;
+  const moveBudget = 1 - REST * (stops - 1); // last stop already has END_REST
   const total = targets[targets.length - 1] - targets[0] || 1;
   let at = 0;
+
   for (let k = 0; k < stops; k++) {
     const from = targets[k], to = targets[k + 1];
     const len = (moveBudget * (to - from)) / total;
     if (scroll <= at + len) return from + (to - from) * soft(len ? (scroll - at) / len : 1);
     at += len;
-    if (scroll <= at + REST) return to;
-    at += REST;
+    if (k < stops - 1) {
+      if (scroll <= at + REST) return to;
+      at += REST;
+    }
   }
   return targets[targets.length - 1];
 }
+
+
 
 export default function Journey() {
   const section = useRef<HTMLElement>(null);
@@ -38,40 +51,79 @@ export default function Journey() {
     const nodes = items.map((m) => m.querySelector<HTMLElement>(".m-node")!);
     const mm = gsap.matchMedia();
 
-    if (reducedMotion) { items.forEach((m) => m.classList.add("is-active")); return () => mm.revert(); }
+    if (reducedMotion) {
+      items.forEach((m) => m.classList.add("is-active"));
+      return () => mm.revert();
+    }
 
-    // Wide screens: the section pins and the path scrolls sideways. It ends with the last stop centred.
+    // Wide screens: starts with stop 0 left-aligned under the heading and ends with the last stop centred.
     mm.add("(min-width: 900px)", () => {
       const ln = line.current!, dt = dot.current!;
-      let centres: number[] = [], last = 0, targets: number[] = [0];
+      let centres: number[] = [], first = 0, last = 0, targets: number[] = [0];
+      let startX = 0, endX = 0, d = 0;
+
       const measure = () => {
+        const W = window.innerWidth;
+        // Matches the left edge of "My journey." (falls back to 6vw if needed)
+        const leftPad = headEl.current
+          ? headEl.current.getBoundingClientRect().left
+          : 0.06 * W;
+
         // x of each node's centre inside the track
         centres = nodes.map((n, i) => items[i].offsetLeft + n.offsetLeft + n.offsetWidth / 2);
+        first = centres[0];
         last = centres[centres.length - 1];
+        const span = Math.max(1, last - first);
+
         t.style.setProperty("--line-end", last + "px");
-        // progress value (0..1) at which the glowing dot sits exactly on each stop
-        const W = window.innerWidth, d = Math.max(0, last - W / 2);
-        targets = [0, ...centres.map((c) => clamp((c - 0.12 * W) / (d + 0.38 * W), 0, 1))];
+
+        // Start: left edge of card 0 (Higher Secondary) sits right under "My journey."
+        startX = items[0].offsetLeft - leftPad;
+        // End: last node (B.Tech) finishes dead-center on screen
+        endX = last - W / 2;
+        d = Math.max(0, endX - startX);
+
+        // Normalized stop positions along the line (0..1)
+        targets = centres.map((c) => clamp((c - first) / span, 0, 1));
         targets[targets.length - 1] = 1;
       };
-      const dist = () => Math.max(0, last - window.innerWidth / 2);
+
+      const applyState = (p: number) => {
+        const x = startX + p * d;
+        // Glowing dot travels straight along the line from node 0 to the last node
+        const head = first + p * (last - first);
+
+        headEl.current?.classList.toggle("is-moving", p > 0.03);
+        gsap.set(t, { x: -x });
+        gsap.set(dt, { x: Math.min(head, last) });
+        gsap.set(ln, { clipPath: `inset(0 ${Math.max(0, last - head)}px 0 0)` });
+        items.forEach((m, i) => m.classList.toggle("is-active", centres[i] <= head + 2));
+      };
+
       measure();
+      applyState(0); // ensure stop 0 is immediately positioned and active before the first scroll tick
+
       const trigger = ScrollTrigger.create({
-        trigger: section.current, start: "top top", end: () => `+=${dist() * 1.15}`,
-        pin: true, scrub: true, invalidateOnRefresh: true,
-        onRefresh: measure,
+        trigger: section.current,
+        start: "top top",
+        end: () => `+=${d * 1.35}`,
+        pin: true,
+        scrub: true,
+        invalidateOnRefresh: true,
+        onRefresh: () => {
+          measure();
+          applyState(shape(0, targets));
+        },
         onUpdate: (self) => {
-          const W = window.innerWidth, p = shape(self.progress, targets), x = p * dist();
-          // the glowing dot travels from the left side of the screen to the centre, so it lands on the last stop
-          const head = x + (0.12 + 0.38 * p) * W;
-          headEl.current?.classList.toggle("is-moving", p > 0.03);
-          gsap.set(t, { x: -x });
-          gsap.set(dt, { x: Math.min(head, last) });
-          gsap.set(ln, { clipPath: `inset(0 ${Math.max(0, last - head)}px 0 0)` });
-          items.forEach((m, i) => m.classList.toggle("is-active", centres[i] <= head + 2));
+          applyState(shape(self.progress, targets));
         },
       });
-      return () => { trigger.kill(); gsap.set(t, { clearProps: "all" }); t.style.removeProperty("--line-end"); };
+
+      return () => {
+        trigger.kill();
+        gsap.set(t, { clearProps: "all" });
+        t.style.removeProperty("--line-end");
+      };
     });
 
     // Phones: a vertical path that draws itself.
@@ -85,15 +137,46 @@ export default function Journey() {
       };
       place();
       const kills: Array<() => void> = [];
-      const tw = gsap.fromTo(ln, { scaleY: 0 }, { scaleY: 1, ease: "none", transformOrigin: "top",
-        scrollTrigger: { trigger: t, start: "top 65%", end: "bottom 75%", scrub: true, invalidateOnRefresh: true, onRefresh: place } });
+      const tw = gsap.fromTo(
+        ln,
+        { scaleY: 0 },
+        {
+          scaleY: 1,
+          ease: "none",
+          transformOrigin: "top",
+          scrollTrigger: {
+            trigger: t,
+            start: "top 65%",
+            end: "bottom 75%",
+            scrub: true,
+            invalidateOnRefresh: true,
+            onRefresh: place,
+          },
+        }
+      );
       kills.push(() => tw.scrollTrigger?.kill(), () => tw.kill());
       items.forEach((m) => {
-        const st = ScrollTrigger.create({ trigger: m, start: "top 72%", onEnter: () => m.classList.add("is-active"), onLeaveBack: () => m.classList.remove("is-active") });
-        const tb = gsap.from(m.querySelector(".m-body")!, { opacity: 0, y: 36, duration: 0.8, ease: "power3.out", scrollTrigger: { trigger: m, start: "top 85%" } });
+        const st = ScrollTrigger.create({
+          trigger: m,
+          start: "top 72%",
+          onEnter: () => m.classList.add("is-active"),
+          onLeaveBack: () => m.classList.remove("is-active"),
+        });
+        const tb = gsap.from(m.querySelector(".m-body")!, {
+          opacity: 0,
+          y: 36,
+          duration: 0.8,
+          ease: "power3.out",
+          scrollTrigger: { trigger: m, start: "top 85%" },
+        });
         kills.push(() => st.kill(), () => tb.scrollTrigger?.kill(), () => tb.kill());
       });
-      return () => { kills.forEach((k) => k()); items.forEach((m) => m.classList.remove("is-active")); t.style.removeProperty("--line-top"); t.style.removeProperty("--line-h"); };
+      return () => {
+        kills.forEach((k) => k());
+        items.forEach((m) => m.classList.remove("is-active"));
+        t.style.removeProperty("--line-top");
+        t.style.removeProperty("--line-h");
+      };
     });
 
     return () => mm.revert();
