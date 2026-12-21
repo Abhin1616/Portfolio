@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { gsap } from "../lib/scroll";
 import { createFlow } from "../lib/flow";
-import { useWebglEffects, reducedMotion } from "../lib/env";
+import { webglEffectsOn, reducedMotion } from "../lib/env";
 import { profile } from "../content";
 
 const LINES = ["ABHIN", "RAJ R"];
@@ -20,7 +20,7 @@ export default function Hero({ ready }: { ready: boolean }) {
   const flow = useRef<ReturnType<typeof createFlow> | null>(null);
   const [gl, setGl] = useState(false);
   const [giveUp, setGiveUp] = useState(false);
-  const [wantGl] = useState(() => useWebglEffects());
+  const [wantGl] = useState(() => webglEffectsOn());
   const time = useClock();
 
   // WebGL title: the name is drawn to a 2D canvas, then distorted around the cursor.
@@ -57,7 +57,7 @@ export default function Hero({ ready }: { ready: boolean }) {
       setGl(true);
     });
     return () => { dead = true; clearTimeout(timer); flow.current?.destroy(); flow.current = null; };
-  }, []);
+  }, [wantGl]);
 
   // Entrance, once the preloader has lifted.
   useEffect(() => {

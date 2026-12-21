@@ -8,19 +8,12 @@ void main(){ vUv = uv; gl_Position = vec4(position, 0, 1); }`;
 const fragment = /* glsl */ `
 precision highp float;
 uniform sampler2D tMap; uniform sampler2D tFlow;
-uniform vec2 uRes; uniform vec2 uImg; uniform float uCover;
-uniform float uStrength; uniform float uShift; uniform float uTime; uniform float uSplit; uniform float uFade; uniform vec3 uBg; uniform vec2 uMouse; uniform float uDots;
+uniform vec2 uRes;
+uniform float uStrength; uniform float uTime; uniform float uSplit; uniform float uFade; uniform vec3 uBg; uniform vec2 uMouse; uniform float uDots;
 varying vec2 vUv;
-vec2 coverUv(vec2 uv){
-  if (uCover < 0.5) return uv;
-  float rs = uRes.x / uRes.y; float ri = uImg.x / uImg.y;
-  vec2 s = rs > ri ? vec2(1.0, ri / rs) : vec2(rs / ri, 1.0);
-  return (uv - 0.5) * s + 0.5;
-}
 void main(){
   vec3 flow = texture2D(tFlow, vUv).rgb;
-  vec2 uv = coverUv(vUv);
-  uv.y += uShift;
+  vec2 uv = vUv;
   uv.x += sin(vUv.y * 6.0 + uTime) * 0.0006;
   vec2 d = flow.xy * uStrength;
   float r = texture2D(tMap, uv - d * 1.00 - vec2(uSplit, 0.0)).r;
@@ -41,8 +34,7 @@ void main(){
 
 export interface FlowOptions {
   parent: HTMLElement;
-  source: HTMLCanvasElement | HTMLImageElement;
-  cover?: boolean;
+  source: HTMLCanvasElement;
   strength?: number;
   bg?: [number, number, number];
   dots?: boolean;
@@ -51,7 +43,7 @@ export interface FlowOptions {
 }
 
 export function createFlow(opts: FlowOptions) {
-  const { parent, source, cover = false, strength = 0.12, bg = [0.043, 0.043, 0.047], onResize } = opts;
+  const { parent, source, strength = 0.12, bg = [0.043, 0.043, 0.047], onResize } = opts;
   const renderer = new Renderer({ alpha: false, dpr: Math.min(window.devicePixelRatio || 1, 1.5), antialias: false });
   const gl = renderer.gl;
   gl.clearColor(bg[0], bg[1], bg[2], 1);
@@ -69,10 +61,7 @@ export function createFlow(opts: FlowOptions) {
       tMap: { value: texture },
       tFlow: flowmap.uniform,
       uRes: { value: new Vec2(1, 1) },
-      uImg: { value: new Vec2(1, 1) },
-      uCover: { value: cover ? 1 : 0 },
       uStrength: { value: strength },
-      uShift: { value: 0 },
       uTime: { value: 0 },
       uSplit: { value: 0 },
       uFade: { value: 1 },
@@ -85,9 +74,6 @@ export function createFlow(opts: FlowOptions) {
 
   const setSource = () => {
     texture.image = source;
-    const w = (source as HTMLImageElement).naturalWidth || (source as HTMLCanvasElement).width;
-    const h = (source as HTMLImageElement).naturalHeight || (source as HTMLCanvasElement).height;
-    program.uniforms.uImg.value.set(w, h);
     texture.needsUpdate = true;
   };
 
@@ -148,7 +134,6 @@ export function createFlow(opts: FlowOptions) {
   start();
 
   return {
-    redraw() { setSource(); start(); },
     uniforms: program.uniforms,
     kick: start,
     destroy() {
