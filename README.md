@@ -2,7 +2,7 @@
 
 My personal portfolio: a scroll-driven site with a cursor-reactive WebGL hero, a pinned horizontal "Journey" timeline, stacked project cards, skills and contact.
 
-Live: add your Vercel link here after deploying.
+**Live:** [abhinrajr.pages.dev](https://abhinrajr.pages.dev)
 
 **Stack:** React, TypeScript, Vite, GSAP (ScrollTrigger, SplitText), Lenis, OGL.
 
@@ -15,7 +15,7 @@ npm run lint     # oxlint
 ```
 
 ## Edit the content
-Every word on the page lives in `src/content.ts` (profile, about, journey, projects, skills). The resume is `public/Abhin_Raj_R_Resume.pdf`; replace it with the same file name.
+Every word on the page lives in `src/content.ts` (profile, about, journey, projects, skills).
 
 ## Structure
 ```
@@ -27,8 +27,19 @@ src/
     scroll.ts        Lenis smooth scroll wired to the GSAP ticker
     flow.ts          WebGL flowmap used by the hero name
     env.ts           reduced-motion, pointer and WebGL checks
-public/              favicon, project screenshots, resume
+resume/              resume.tex (hand-written) and data.tex (generated)
+scripts/             resume-data.mjs, builds data.tex from content.ts
+public/              favicon, project screenshots, resume PDF
 ```
+
+## Resume
+The resume is written in LaTeX in `resume/resume.tex`. Your name, links, education, skills and project links come from `src/content.ts` through `scripts/resume-data.mjs`, which writes `resume/data.tex`. The bullet points and the internship are written by hand in `resume.tex`.
+
+A GitHub Action (`.github/workflows/resume.yml`) rebuilds the PDF whenever `resume.tex`, `content.ts` or the script changes, checks it is one page, and saves it to `public/Abhin_Raj_R_Resume.pdf`. The host redeploys on that commit, so the "Download resume" link always serves the latest version.
+
+- One-time setup: in the GitHub repo, Settings, Actions, General, Workflow permissions, choose "Read and write permissions".
+- To edit: change `resume/resume.tex`, commit and push. To preview without waiting, paste `resume.tex` and `data.tex` into Overleaf.
+- To build locally (needs TeX Live): `node --experimental-strip-types scripts/resume-data.mjs`, then `pdflatex` inside `resume/`.
 
 ## How the effects work
 - **Hero:** the name is drawn to a 2D canvas, then a flowmap shader distorts it around the cursor and splits the colour channels. The dot grid is drawn in the same shader.
@@ -38,4 +49,7 @@ public/              favicon, project screenshots, resume
 - **Performance:** rendering pauses when the effect is off screen or the ripple has faded.
 
 ## Deploy
-Import the repo into Vercel. The framework preset is Vite, so no settings are needed.
+Hosted on Cloudflare Pages, connected to this repo, so every push to `main` redeploys.
+
+- Framework preset: Vite. Build command: `npm run build`. Output directory: `dist`.
+- If a build fails on the Node version, set the environment variable `NODE_VERSION` to `22` in the Pages project settings.

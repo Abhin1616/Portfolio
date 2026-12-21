@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# LaTeX build output (the PDF is built by CI and saved to public/)
+resume/*.aux
+resume/*.log
+resume/*.out
+resume/*.pdf

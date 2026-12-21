@@ -1,0 +1,133 @@
+\documentclass[letterpaper,11pt]{article}
+
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\input{glyphtounicode}
+
+% Plain black text, one column, no icons: easy for applicant tracking systems to read.
+\pdfgentounicode=1
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\addtolength{\oddsidemargin}{-0.6in}
+\addtolength{\evensidemargin}{-0.5in}
+\addtolength{\textwidth}{1.19in}
+\addtolength{\topmargin}{-.7in}
+\addtolength{\textheight}{1.4in}
+
+\urlstyle{same}
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+\titleformat{\section}{\vspace{-4pt}\scshape\raggedright\large\bfseries}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+
+\newcommand{\resumeItem}[1]{\item\small{{#1 \vspace{-2pt}}}}
+
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-2pt}\item
+    \begin{tabular*}{1.0\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{\large#1} & \textbf{\small #2} \\
+      \textit{\small#3} & \textit{\small #4} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeProjectHeading}[2]{
+    \item
+    \begin{tabular*}{1.001\textwidth}{l@{\extracolsep{\fill}}r}
+      \small#1 & \textbf{\small #2}\\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\renewcommand\labelitemi{$\vcenter{\hbox{\tiny$\bullet$}}$}
+
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.0in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}[itemsep=2pt]}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+
+% Name, links and the shared facts (education, skills, project links) come from src/content.ts.
+\input{data}
+
+\begin{document}
+
+%----------HEADING----------
+\begin{center}
+    {\Huge \scshape \rName} \\ \vspace{6pt}
+    \small
+    \href{tel:+919645961485}{+91 9645961485} ~$|$~
+    \href{mailto:\rEmail}{\rEmail} ~$|$~
+    \href{\rLinkedinUrl}{\rLinkedinText} ~$|$~
+    \href{\rGithubUrl}{\rGithubText}
+    \vspace{-8pt}
+\end{center}
+
+%-----------EDUCATION-----------
+\section{Education}
+\resumeSubHeadingListStart
+  \educationBlock
+\resumeSubHeadingListEnd
+\vspace{-9pt}
+
+%-----------SKILLS-----------
+\section{Technical Skills}
+\begin{itemize}[leftmargin=0.15in, label={}]
+  \small{\item{
+    \textbf{Languages}{: JavaScript (ES6+), TypeScript, SQL, HTML, CSS, Python (basic)} \\
+    \skillGroups
+  }}
+\end{itemize}
+\vspace{-11pt}
+
+%-----------PROJECTS-----------
+\section{Projects}
+\resumeSubHeadingListStart
+
+  \resumeProjectHeading
+    {\textbf{MindStash} $|$ \emph{React, Node.js, Express, MongoDB, Cloudinary, Gemini API}}
+    {\href{\mindstashLive}{Live} $|$ \href{\mindstashCode}{Code}}
+    \resumeItemListStart
+      \resumeItem{A site where college students upload and find notes, previous year papers and syllabi, filtered by program, branch, semester and subject. Deployed, with 28 real notes uploaded.}
+      \resumeItem{Login with JWT in httpOnly cookies and Google sign-in, student and moderator roles, Joi validation, rate limiting, and an origin check on state-changing routes.}
+      \resumeItem{Students can report a note; moderators review the report and the reporter is notified of the result.}
+      \resumeItem{AI summaries, quizzes, flashcards and chat on every note using the Gemini API, with a per-user daily quota, a 30-day cache and a fallback model.}
+      \resumeItem{Shows a ``server is starting'' screen while the free-tier backend wakes up, instead of errors or a forced logout. 42 passing unit tests on the server utilities.}
+    \resumeItemListEnd
+
+  \resumeProjectHeading
+    {\textbf{Neon Bolt} $|$ \emph{React, TypeScript, Three.js, GSAP, Express, Prisma, PostgreSQL, Stripe}}
+    {\href{\neonboltLive}{Live} $|$ \href{\neonboltCode}{Code}}
+    \resumeItemListStart
+      \resumeItem{A 3D store for a fictional energy-drink brand: a can that changes flavor as you scroll (React Three Fiber, GSAP, Lenis), with checkout through Stripe in test mode.}
+      \resumeItem{Prices and shipping are calculated on the server only. Stock is reduced in one atomic update, and an order is refunded automatically if the stock runs out after payment.}
+      \resumeItem{Stripe webhook signatures are verified and duplicate events are ignored. Order spam is limited per guest cookie and hashed IP with Postgres advisory locks.}
+      \resumeItem{21 integration tests run against a real Postgres, including 8 simultaneous checkouts and a race for the last can.}
+    \resumeItemListEnd
+
+\resumeSubHeadingListEnd
+\vspace{-9pt}
+
+%-----------EXPERIENCE-----------
+\section{Experience}
+\resumeSubHeadingListStart
+  \resumeProjectHeading
+    {\textbf{MERN Stack Developer Intern} $|$ Doctosmart Edtech}
+    {Dec 2023 -- Jan 2024}
+    \resumeItemListStart
+      \resumeItem{Built an e-commerce app with React, Express and MongoDB, with separate customer and seller accounts and login with JWT and Google.  (\href{https://github.com/Abhin1616/E-Commerce-App}{GitHub})}
+      \resumeItem{Customers can search, browse by category, use a cart, check out and see their order history.}
+      \resumeItem{Sellers get a sales dashboard with charts (Chart.js) and product management with image uploads to Cloudinary. Request data is validated with Joi.}
+    \resumeItemListEnd
+\resumeSubHeadingListEnd
+
+\end{document}

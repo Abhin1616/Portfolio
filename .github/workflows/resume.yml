@@ -1,0 +1,54 @@
+name: Build resume
+
+# Runs when the resume, the site content or this script changes.
+# It rebuilds the PDF and saves it to public/, so the live "Download resume" link is always current.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "resume/resume.tex"
+      - "src/content.ts"
+      - "scripts/resume-data.mjs"
+      - ".github/workflows/resume.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: resume
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Generate resume/data.tex from src/content.ts
+        run: node --experimental-strip-types scripts/resume-data.mjs
+
+      - name: Compile the PDF
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: resume.tex
+          working_directory: resume
+
+      - name: Check it is one page
+        run: |
+          sudo apt-get install -y poppler-utils > /dev/null
+          pages=$(pdfinfo resume/resume.pdf | awk '/^Pages:/ {print $2}')
+          echo "Pages: $pages"
+          test "$pages" -eq 1
+
+      - name: Save the PDF and commit if it changed
+        run: |
+          cp resume/resume.pdf public/Abhin_Raj_R_Resume.pdf
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/Abhin_Raj_R_Resume.pdf resume/data.tex
+          git diff --cached --quiet || (git commit -m "chore: rebuild resume PDF" && git push)

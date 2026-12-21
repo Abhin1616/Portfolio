@@ -9,6 +9,7 @@ export const profile = {
   linkedin: "https://www.linkedin.com/in/abhinrajr",
   resume: "/Abhin_Raj_R_Resume.pdf",
   intro: "Final-year CSE student building full-stack web apps.",
+  graduation: "2027", // used by the resume
 };
 
 export const about = {
@@ -32,7 +33,7 @@ export const projects = [
     index: "01",
     name: "MindStash",
     description:
-      "A site where college students share notes, past papers and syllabi. Built with Google OAuth, moderation controls, and a Gemini AI pipeline for summaries and quizzes—cached with a 30-day TTL to cut API costs and latency.",
+      "A site where college students share notes, previous year papers and syllabi. It has Google sign-in, reporting and moderation, and AI summaries and quizzes for any note.",
     highlights: ["JWT auth in httpOnly cookies", "Report and moderation workflow", "Gemini with quota, cache and fallback", "Wakes gracefully from a sleeping server"],
     stack: ["React", "Node.js", "Express", "MongoDB", "Cloudinary", "Gemini API"],
     image: "/img/mindstash-browse.jpg",
@@ -43,7 +44,7 @@ export const projects = [
     index: "02",
     name: "Neon Bolt",
     description:
-      "A 3D energy-drink store with a scroll-driven can and Stripe checkout in test mode. Built with atomic stock updates, Postgres advisory locks, and idempotent webhooks to stop overselling and order spam.",
+      "A 3D energy-drink store. The can changes as you scroll and checkout runs through Stripe in test mode. Prices, stock and spam limits are all decided on the server.",
     highlights: ["Atomic stock updates and auto-refunds", "Verified Stripe webhooks", "Postgres advisory locks against order spam", "Integration tests on a real database"],
     stack: ["React", "TypeScript", "Three.js", "GSAP", "Express", "Prisma", "PostgreSQL", "Stripe"],
     image: "/img/neonbolt-hero.jpg",
