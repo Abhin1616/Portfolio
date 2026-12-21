@@ -1,31 +1,14 @@
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { gsap, SplitText, ScrollTrigger } from "../lib/scroll";
-import { createFlow } from "../lib/flow";
-import { useWebglEffects, reducedMotion } from "../lib/env";
+import { reducedMotion } from "../lib/env";
 import { projects } from "../content";
 
 type P = (typeof projects)[number];
 
 function Media({ p }: { p: P }) {
-  const box = useRef<HTMLAnchorElement>(null);
-  const img = useRef<HTMLImageElement>(null);
-
-  useEffect(() => {
-    if (!useWebglEffects() || !box.current || !img.current) return;
-    let flow: ReturnType<typeof createFlow> | null = null;
-    const image = img.current;
-    const make = () => {
-      if (flow || !box.current) return;
-      flow = createFlow({ parent: box.current, source: image, cover: true, strength: 0.16 });
-      image.style.opacity = "0";
-    };
-    if (image.complete && image.naturalWidth) make(); else image.addEventListener("load", make, { once: true });
-    return () => { image.removeEventListener("load", make); flow?.destroy(); };
-  }, []);
-
   return (
-    <a className="media" href={p.live} target="_blank" rel="noreferrer" ref={box} aria-label={`Open ${p.name}`}>
-      <img ref={img} src={p.image} alt={`${p.name} screenshot`} loading="lazy" />
+    <a className="media" href={p.live} target="_blank" rel="noreferrer" aria-label={`Open ${p.name}`}>
+      <img src={p.image} alt={`${p.name} screenshot`} loading="lazy" />
     </a>
   );
 }
@@ -52,8 +35,10 @@ export default function Projects() {
         gsap.from(panel.querySelectorAll(".p-fade"), { opacity: 0, y: 30, stagger: 0.08, duration: 0.9, ease: "power3.out",
           scrollTrigger: { trigger: panel, start: "top 55%" } });
         if (i < panels.length - 1) {
-          gsap.to(inner, { scale: 0.92, opacity: 0.25, ease: "none",
-            scrollTrigger: { trigger: panels[i + 1], start: "top bottom", end: "top top", scrub: true } });
+          // The next card slides over this one: it shrinks a little, dims, and its title tab shows up at the top.
+          const trig = { trigger: panels[i + 1], start: "top bottom", end: "top " + (i + 1) * 52 + "px", scrub: true };
+          gsap.to(inner, { scale: 0.94, opacity: 0.3, ease: "none", transformOrigin: "50% 0%", scrollTrigger: trig });
+          gsap.fromTo(panel.querySelector(".panel-tab"), { opacity: 0 }, { opacity: 1, ease: "none", scrollTrigger: trig });
         }
       });
       return () => splits.forEach((s) => s.revert());
@@ -74,8 +59,11 @@ export default function Projects() {
         <p className="eyebrow">Projects</p>
         <span className="work-count">Scroll</span>
       </div>
-      {projects.map((p) => (
-        <article className="panel" key={p.name}>
+      {projects.map((p, i) => (
+        <Fragment key={p.name}>
+        {i > 0 && <div className="dwell" aria-hidden="true" />}
+        <article className="panel" style={{ ["--i" as string]: i }}>
+          <div className="panel-tab" aria-hidden="true"><span>{p.index}</span><b>{p.name}</b></div>
           <div className="panel-inner">
             <div className="panel-text">
               <span className="p-index p-fade">{p.index}</span>
@@ -91,6 +79,7 @@ export default function Projects() {
             <Media p={p} />
           </div>
         </article>
+        </Fragment>
       ))}
     </section>
   );

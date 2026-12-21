@@ -43,7 +43,7 @@ export default function Contact() {
           <p className="c-text c-fade">Open to junior full-stack and backend roles. Email is the quickest way to reach me.</p>
           <div className="c-mailrow c-fade">
             <a href={`mailto:${profile.email}`}>{profile.email}</a>
-            <button className="c-copy" onClick={copy} aria-live="polite">{copied ? "Copied ✓" : "Copy"}</button>
+            <button className={`c-copy ${copied ? "is-done" : ""}`} onClick={copy} aria-live="polite">{copied ? "Copied ✓" : "Copy"}</button>
           </div>
         </div>
         <ul className="c-links c-fade">
