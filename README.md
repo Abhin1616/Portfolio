@@ -2,7 +2,7 @@
 
 My personal portfolio: a scroll-driven site with a cursor-reactive WebGL hero, a pinned horizontal "Journey" timeline, stacked project cards, skills and contact.
 
-Live: add your Vercel link here after deploying.
+Live: [https://abhinrajr.pages.dev](https://abhinrajr.pages.dev)
 
 **Stack:** React, TypeScript, Vite, GSAP (ScrollTrigger, SplitText), Lenis, OGL.
 
@@ -38,4 +38,4 @@ public/              favicon, project screenshots, resume
 - **Performance:** rendering pauses when the effect is off screen or the ripple has faded.
 
 ## Deploy
-Import the repo into Vercel. The framework preset is Vite, so no settings are needed.
+Deployed on Cloudflare Pages from master with npm run build (output: dist).
