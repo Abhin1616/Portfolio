@@ -9,7 +9,7 @@ void main(){ vUv = uv; gl_Position = vec4(position, 0, 1); }`;
 const fragment = /* glsl */ `
 precision highp float;
 uniform sampler2D tMap; uniform sampler2D tTrail;
-uniform vec2 uRes; uniform float uCell; uniform float uFine; uniform float uIntro; uniform vec3 uInk;
+uniform vec2 uRes; uniform float uCell; uniform float uFine; uniform vec2 uTone; uniform float uIntro; uniform vec3 uInk;
 varying vec2 vUv;
 
 float lumaAt(vec2 uv) {
@@ -44,7 +44,7 @@ void main(){
   float m = max(texture2D(tTrail, vUv).a - 0.06, 0.0) / 0.94;
   float focus = smoothstep(0.25, 0.75, m);
   // The coarse dots swell a little just before they give way to the fine grid.
-  float coarse = layer(px, uCell, 0.24, 2.0, 1.0 + 0.35 * smoothstep(0.05, 0.4, m), uIntro) * (1.0 - focus);
+  float coarse = layer(px, uCell, uTone.x, uTone.y, 1.0 + 0.35 * smoothstep(0.05, 0.4, m), uIntro) * (1.0 - focus);
   float fine = focus > 0.01 ? layer(px, uFine, 0.1, 2.3, 1.0, uIntro) * focus : 0.0;
   float a = clamp(coarse + fine, 0.0, 1.0);
   gl_FragColor = vec4(uInk * a, a);
@@ -59,7 +59,7 @@ export interface HalftoneOptions {
 }
 
 export function createHalftone({ parent, host, src, mode }: HalftoneOptions) {
-  const renderer = new Renderer({ alpha: true, premultipliedAlpha: true, antialias: false, dpr: Math.min(window.devicePixelRatio || 1, 2) });
+  const renderer = new Renderer({ alpha: true, premultipliedAlpha: true, antialias: false, dpr: Math.min(window.devicePixelRatio || 1, 3) });
   const gl = renderer.gl;
   gl.clearColor(0, 0, 0, 0);
   const canvas = gl.canvas as HTMLCanvasElement;
@@ -81,6 +81,7 @@ export function createHalftone({ parent, host, src, mode }: HalftoneOptions) {
       uRes: { value: new Vec2(1, 1) },
       uCell: { value: 8 },
       uFine: { value: 4 },
+      uTone: { value: [0.24, 2.0] },
       uIntro: { value: 0 },
       uInk: { value: [0.925, 0.914, 0.886] },
     },
@@ -99,10 +100,12 @@ export function createHalftone({ parent, host, src, mode }: HalftoneOptions) {
     renderer.setSize(w, h);
     const dpr = renderer.dpr;
     program.uniforms.uRes.value.set(w * dpr, h * dpr);
-    // Smaller portraits (phones) get finer dots, otherwise there are too few of them to read as a face.
-    const cell = Math.max(3.4, Math.min(10, h / 105));
-    program.uniforms.uCell.value = cell * dpr;
-    program.uniforms.uFine.value = Math.max(1.7, cell * 0.42) * dpr;
+    // Small portraits (phones) get finer dots and a bit more contrast, otherwise there are too few dots to read as a face.
+    const small = h < 520;
+    const cell = Math.max(2.2, Math.min(10, h / (small ? 125 : 105)));
+    program.uniforms.uCell.value = Math.max(cell * dpr, 4.5);
+    program.uniforms.uFine.value = Math.max(1.4, cell * 0.42) * dpr;
+    program.uniforms.uTone.value = small ? [0.16, 2.3] : [0.24, 2.0];
     trail.width = 256; trail.height = Math.max(32, Math.round(256 * h / w));
   };
 
