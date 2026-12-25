@@ -9,7 +9,7 @@ void main(){ vUv = uv; gl_Position = vec4(position, 0, 1); }`;
 const fragment = /* glsl */ `
 precision highp float;
 uniform sampler2D tMap; uniform sampler2D tTrail;
-uniform vec2 uRes; uniform float uCell; uniform float uFine; uniform vec2 uTone; uniform float uIntro; uniform vec3 uInk;
+uniform vec2 uRes; uniform float uCell; uniform float uFine; uniform vec4 uTone; uniform float uIntro; uniform vec3 uInk;
 varying vec2 vUv;
 
 float lumaAt(vec2 uv) {
@@ -45,7 +45,7 @@ void main(){
   float focus = smoothstep(0.25, 0.75, m);
   // The coarse dots swell a little just before they give way to the fine grid.
   float coarse = layer(px, uCell, uTone.x, uTone.y, 1.0 + 0.35 * smoothstep(0.05, 0.4, m), uIntro) * (1.0 - focus);
-  float fine = focus > 0.01 ? layer(px, uFine, 0.1, 2.3, 1.0, uIntro) * focus : 0.0;
+  float fine = focus > 0.01 ? layer(px, uFine, uTone.z, uTone.w, 1.0, uIntro) * focus : 0.0;
   float a = clamp(coarse + fine, 0.0, 1.0);
   gl_FragColor = vec4(uInk * a, a);
 }`;
@@ -81,7 +81,7 @@ export function createHalftone({ parent, host, src, mode }: HalftoneOptions) {
       uRes: { value: new Vec2(1, 1) },
       uCell: { value: 8 },
       uFine: { value: 4 },
-      uTone: { value: [0.24, 2.0] },
+      uTone: { value: [0.24, 2.0, 0.1, 2.3] },
       uIntro: { value: 0 },
       uInk: { value: [0.925, 0.914, 0.886] },
     },
@@ -93,7 +93,7 @@ export function createHalftone({ parent, host, src, mode }: HalftoneOptions) {
   img.onload = () => { photoTex.image = img; photoTex.needsUpdate = true; start(); };
   img.src = src;
 
-  let w = 0, h = 0;
+  let w = 0, h = 0, blobRadius = 0.1;
   const resize = () => {
     w = host.clientWidth; h = host.clientHeight;
     if (!w || !h) return;
@@ -104,8 +104,10 @@ export function createHalftone({ parent, host, src, mode }: HalftoneOptions) {
     const small = h < 520;
     const cell = Math.max(2.2, Math.min(10, h / (small ? 125 : 105)));
     program.uniforms.uCell.value = Math.max(cell * dpr, 4.5);
-    program.uniforms.uFine.value = Math.max(1.4, cell * 0.42) * dpr;
-    program.uniforms.uTone.value = small ? [0.16, 2.3] : [0.24, 2.0];
+    // Inside the spotlight the grid is much finer than outside it (more so on phones, where the difference is easy to miss).
+    program.uniforms.uFine.value = small ? Math.max(1.3 * dpr, 3) : Math.max(1.4, cell * 0.42) * dpr;
+    program.uniforms.uTone.value = small ? [0.16, 2.3, 0.04, 2.9] : [0.24, 2.0, 0.1, 2.3];
+    blobRadius = small ? 0.17 : 0.1;
     trail.width = 256; trail.height = Math.max(32, Math.round(256 * h / w));
   };
 
@@ -144,7 +146,7 @@ export function createHalftone({ parent, host, src, mode }: HalftoneOptions) {
       const cx = x * trail.width, cy = y * trail.height;
       const lx = last ? lastX : cx, ly = last ? lastY : cy;
       const steps = Math.min(12, Math.max(1, Math.ceil(Math.hypot(cx - lx, cy - ly) / 6)));
-      for (let i = 1; i <= steps; i++) blob(lx + ((cx - lx) * i) / steps, ly + ((cy - ly) * i) / steps, trail.width * 0.1, 0.5);
+      for (let i = 1; i <= steps; i++) blob(lx + ((cx - lx) * i) / steps, ly + ((cy - ly) * i) / steps, trail.width * blobRadius, 0.5);
       lastX = cx; lastY = cy; last = 1;
     } else last = 0;
     trailTex.needsUpdate = true;
