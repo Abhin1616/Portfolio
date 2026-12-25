@@ -95,6 +95,27 @@ export default function Hero({ ready }: { ready: boolean }) {
     return () => { tl.kill(); };
   }, [ready, gl, giveUp, wantGl]);
 
+  // Tell the name's shader where the portrait is, so the background dot grid does not light up behind it.
+  useEffect(() => {
+    if (!gl || !wrap.current || !portrait.current) return;
+    const hero = wrap.current, box = portrait.current;
+    const update = () => {
+      const h = hero.getBoundingClientRect(), r = box.getBoundingClientRect();
+      // Shader coordinates start at the bottom-left of the hero.
+      const f = flow.current;
+      if (!f) return;
+      f.uniforms.uCalm.value = [r.left - h.left, h.bottom - r.bottom, r.right - h.left, h.bottom - r.top];
+      f.kick();
+    };
+    update();
+    const img = new Image();
+    img.onload = () => flow.current?.setPortrait(img);
+    img.src = "/img/portrait.webp";
+    const ro = new ResizeObserver(update);
+    ro.observe(hero); ro.observe(box);
+    return () => ro.disconnect();
+  }, [gl]);
+
   // Content drifts away as you scroll.
   useEffect(() => {
     if (reducedMotion || !over.current) return;
