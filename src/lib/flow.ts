@@ -4,22 +4,48 @@ const vertex = /* glsl */ `
 attribute vec2 uv; attribute vec2 position; varying vec2 vUv;
 void main(){ vUv = uv; gl_Position = vec4(position, 0, 1); }`;
 
-// Distorts a texture where the mouse has recently moved and splits the colour channels along the motion.
+// Near the pointer the solid text turns into halftone dots (the same look as the portrait), then fills back in.
 const fragment = /* glsl */ `
 precision highp float;
 uniform sampler2D tMap; uniform sampler2D tFlow;
 uniform vec2 uRes;
-uniform float uStrength; uniform float uTime; uniform float uSplit; uniform float uFade; uniform vec3 uBg; uniform vec2 uMouse; uniform float uDots;
+uniform float uTime; uniform float uSplit; uniform float uFade; uniform vec3 uBg; uniform vec2 uMouse; uniform float uDots;
 varying vec2 vUv;
+
+vec3 srcAt(vec2 uv) { return texture2D(tMap, uv).rgb; }
+
 void main(){
   vec3 flow = texture2D(tFlow, vUv).rgb;
-  vec2 uv = vUv;
+  // A very small drag: the text leans a few pixels in the direction the pointer just moved.
+  vec2 base = vUv - flow.xy * 0.008;
+  vec2 uv = base;
   uv.x += sin(vUv.y * 6.0 + uTime) * 0.0006;
-  vec2 d = flow.xy * uStrength;
-  float r = texture2D(tMap, uv - d * 1.00 - vec2(uSplit, 0.0)).r;
-  float g = texture2D(tMap, uv - d * 1.25).g;
-  float b = texture2D(tMap, uv - d * 1.50 + vec2(uSplit, 0.0)).b;
-  vec3 col = vec3(r, g, b);
+  // uSplit separates the colour channels briefly on entry only.
+  vec3 solid = vec3(
+    texture2D(tMap, uv - vec2(uSplit, 0.0)).r,
+    texture2D(tMap, uv).g,
+    texture2D(tMap, uv + vec2(uSplit, 0.0)).b);
+
+  // How strongly the pointer has recently passed this spot (the flow map's blue channel).
+  float m = smoothstep(0.03, 0.4, flow.b);
+  vec3 col = solid;
+  if (m > 0.01) {
+    vec2 px = base * uRes;
+    float cellPx = clamp(uRes.y * 0.0105, 5.0, 18.0);
+    vec2 cc = (floor(px / cellPx) + 0.5) * cellPx;
+    vec2 cuv = cc / uRes;
+    vec2 e = vec2(0.3 * cellPx) / uRes;
+    vec3 c0 = srcAt(cuv);
+    vec3 avg = (c0 + srcAt(cuv + e) + srcAt(cuv - e) + srcAt(cuv + vec2(e.x, -e.y)) + srcAt(cuv - vec2(e.x, -e.y))) * 0.2;
+    float cover = smoothstep(0.06, 0.8, max(avg.r, max(avg.g, avg.b)));
+    // The dots shrink a little as the effect grows and fade in over the solid text.
+    float r = cellPx * mix(0.6, 0.4, m) * pow(cover, 0.6);
+    float dotA = smoothstep(r + 0.8, r - 0.8, length(px - cc)) * step(0.5, r);
+    // Edge cells are partly background, so divide the coverage back out to keep the letter colour.
+    vec3 ink = min(avg / max(cover, 0.001), vec3(1.0));
+    vec3 dots = mix(uBg, ink, dotA);
+    col = mix(solid, dots, smoothstep(0.02, 0.55, m));
+  }
   if (uDots > 0.5) {
     // Dot grid on the empty background, brighter around the pointer.
     vec2 p = vUv * uRes;
@@ -35,7 +61,6 @@ void main(){
 export interface FlowOptions {
   parent: HTMLElement;
   source: HTMLCanvasElement;
-  strength?: number;
   bg?: [number, number, number];
   dots?: boolean;
   // Called when the element size changes so a text canvas can be redrawn at the new size.
@@ -43,7 +68,7 @@ export interface FlowOptions {
 }
 
 export function createFlow(opts: FlowOptions) {
-  const { parent, source, strength = 0.12, bg = [0.043, 0.043, 0.047], onResize } = opts;
+  const { parent, source, bg = [0.043, 0.043, 0.047], onResize } = opts;
   const renderer = new Renderer({ alpha: false, dpr: Math.min(window.devicePixelRatio || 1, 1.5), antialias: false });
   const gl = renderer.gl;
   gl.clearColor(bg[0], bg[1], bg[2], 1);
@@ -52,7 +77,7 @@ export function createFlow(opts: FlowOptions) {
   parent.appendChild(canvas);
 
   const texture = new Texture(gl, { generateMipmaps: false, minFilter: gl.LINEAR, magFilter: gl.LINEAR });
-  const flowmap = new Flowmap(gl, { falloff: 0.28, dissipation: 0.96, alpha: 0.5 });
+  const flowmap = new Flowmap(gl, { falloff: 0.2, dissipation: 0.965, alpha: 0.4 });
   const geometry = new Triangle(gl);
   const program = new Program(gl, {
     vertex,
@@ -61,7 +86,6 @@ export function createFlow(opts: FlowOptions) {
       tMap: { value: texture },
       tFlow: flowmap.uniform,
       uRes: { value: new Vec2(1, 1) },
-      uStrength: { value: strength },
       uTime: { value: 0 },
       uSplit: { value: 0 },
       uFade: { value: 1 },

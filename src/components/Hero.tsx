@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { gsap } from "../lib/scroll";
 import { createFlow } from "../lib/flow";
-import { webglEffectsOn, reducedMotion } from "../lib/env";
+import { createHalftone } from "../lib/halftone";
+import { webglEffectsOn, reducedMotion, finePointer, webglAvailable } from "../lib/env";
 import { profile } from "../content";
 
 const LINES = ["ABHIN", "RAJ R"];
@@ -18,6 +19,9 @@ export default function Hero({ ready }: { ready: boolean }) {
   const wrap = useRef<HTMLElement>(null);
   const over = useRef<HTMLDivElement>(null);
   const flow = useRef<ReturnType<typeof createFlow> | null>(null);
+  const portrait = useRef<HTMLDivElement>(null);
+  const halftone = useRef<ReturnType<typeof createHalftone> | null>(null);
+  const [hasPortraitGl] = useState(() => webglAvailable());
   const [gl, setGl] = useState(false);
   const [giveUp, setGiveUp] = useState(false);
   const [wantGl] = useState(() => webglEffectsOn());
@@ -50,7 +54,7 @@ export default function Hero({ ready }: { ready: boolean }) {
     };
     document.fonts.load(`800 100px ${FONT}`).then(() => {
       if (dead || !wrap.current) return;
-      flow.current = createFlow({ parent: wrap.current, source: cvs, onResize: draw, strength: 0.14, dots: true });
+      flow.current = createFlow({ parent: wrap.current, source: cvs, onResize: draw, dots: true });
       // Starts hidden and split into colour channels; settles into place on entry.
       flow.current.uniforms.uFade.value = 0;
       flow.current.uniforms.uSplit.value = 0.025;
@@ -59,11 +63,23 @@ export default function Hero({ ready }: { ready: boolean }) {
     return () => { dead = true; clearTimeout(timer); flow.current?.destroy(); flow.current = null; };
   }, [wantGl]);
 
+  // Halftone portrait: dots that melt into the photo around the cursor (roams by itself on touch screens).
+  useEffect(() => {
+    if (!hasPortraitGl || !wrap.current || !portrait.current) return;
+    const mode = reducedMotion ? "still" : finePointer ? "pointer" : "auto";
+    halftone.current = createHalftone({ parent: wrap.current, host: portrait.current, src: "/img/portrait.webp", mode });
+    return () => { halftone.current?.destroy(); halftone.current = null; };
+  }, [hasPortraitGl]);
+
   // Entrance, once the preloader has lifted.
   useEffect(() => {
     // Wait until the page is ready and the WebGL title has either started or been given up on.
     if (!ready || (wantGl && !gl && !giveUp)) return;
-    if (reducedMotion) { gsap.set(".hero-fade, .hero-fallback", { opacity: 1 }); return; }
+    if (reducedMotion) {
+      gsap.set(".hero-fade, .hero-fallback", { opacity: 1 });
+      if (halftone.current) { halftone.current.uniforms.uIntro.value = 1; halftone.current.kick(); }
+      return;
+    }
     const tl = gsap.timeline();
     if (flow.current && gl) {
       const u = flow.current.uniforms;
@@ -72,6 +88,9 @@ export default function Hero({ ready }: { ready: boolean }) {
     } else {
       tl.to(".hero-fallback", { opacity: 1, duration: 1, ease: "power2.out" }, 0);
     }
+    // The portrait grows in alongside the name, with the same easing.
+    const ht = halftone.current;
+    if (ht) tl.to(ht.uniforms.uIntro, { value: 1, duration: 1.6, ease: "power2.out", onUpdate: () => ht.kick() }, 0.1);
     tl.fromTo(".hero-fade", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.9, stagger: 0.08, ease: "power3.out" }, 0.3);
     return () => { tl.kill(); };
   }, [ready, gl, giveUp, wantGl]);
@@ -92,7 +111,10 @@ export default function Hero({ ready }: { ready: boolean }) {
         {LINES.map((l) => (<span key={l}>{l}<br /></span>))}
         <span className="sr-only">{profile.name}, {profile.role}</span>
       </h1>
-            <div className="hero-over" ref={over}>
+      <div className="hero-portrait" ref={portrait} aria-hidden="true">
+        {!hasPortraitGl && <img src="/img/portrait.webp" alt="" />}
+      </div>
+      <div className="hero-over" ref={over}>
         <div className="hero-top hero-fade">
           <span>Portfolio 2026</span>
           <span>{profile.location} · {time} IST</span>
